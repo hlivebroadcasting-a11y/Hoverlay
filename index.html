@@ -1,0 +1,302 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hovelay: live stream overlays</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5fb;--card:#fff;--ink:#17133a;--line:#d5d8ea;--brand:#4b2ee8;--hot:#ffc53d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#100d26;--card:#1b1740;--ink:#eef0ff;--line:#36316a;--brand:#8b75ff;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px Barlow,sans-serif}
+main{max-width:860px;margin:auto;padding:20px}
+h1{font:700 3rem/1 'Barlow Condensed',sans-serif;margin:8px 0}
+select{width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input,button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input{width:100%}input[type=color]{height:46px;padding:4px}
+button{cursor:pointer;font-weight:600}.go{background:var(--brand);border-color:var(--brand);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+#preview{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:repeating-conic-gradient(#555 0 25%,#666 0 50%) 0 0/24px 24px}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700}
+.g{position:absolute;display:flex;transition:opacity .4s,transform .4s;white-space:nowrap}
+.off{opacity:0;transform:translateY(40px)}
+.g span{padding:14px 30px;background:#17133a}.g .a{background:var(--a)}.g .n{background:#fff;color:#17133a;min-width:110px;text-align:center}
+.scoreboard{left:70px;top:60px;font-size:54px}
+.lowerthird{left:90px;bottom:110px;flex-direction:column;align-items:flex-start;font-size:68px}.lowerthird .a{font-size:40px}
+.ticker{left:0;right:0;bottom:0;font-size:46px;background:#17133a;overflow:hidden}
+.ticker .a{z-index:1}.ticker .m{animation:run var(--dur,22s) linear infinite;background:none}
+@keyframes run{from{transform:translateX(1900px)}to{transform:translateX(-100%)}}
+.countdown{left:0;right:0;top:380px;flex-direction:column;align-items:center;font-size:56px}.countdown .n{font-size:200px}
+.matchup{left:0;right:0;top:280px;flex-direction:column;align-items:center;gap:16px;font-size:110px}.matchup span:first-child{font-size:52px}
+.sponsor{right:70px;top:60px;font-size:44px}
+.social{left:70px;bottom:110px;font-size:42px}
+.brb{left:0;top:0;width:1920px;height:1080px;background:#17133a;flex-direction:column;align-items:center;justify-content:center;gap:24px;font-size:150px}.brb .a{font-size:52px}
+.player{right:90px;bottom:110px;flex-direction:column;align-items:flex-end;font-size:56px}
+.topics{left:70px;top:220px;flex-direction:column;align-items:flex-start;font-size:48px}.topics span{white-space:pre;line-height:1.6}
+.g.glass span:not(.a):not(.n){background:rgba(15,12,35,.6)}.g.glass .a{opacity:.85}
+.g.outline span{box-shadow:inset 0 0 0 4px var(--a)}.g.outline span:not(.n){background:rgba(0,0,0,.75)}
+.g.rounded span{border-radius:40px;margin:3px}
+.basketball,.sets,.baseball{left:70px;top:60px;font-size:54px}
+.minister{left:90px;bottom:110px;flex-direction:column;align-items:flex-start;font-size:68px}.minister .a{font-size:40px}
+.g.stripe span{background:#17133a;border-left:18px solid var(--a)}
+.g.centred{left:0;right:0;align-items:center}
+.g.split{flex-direction:row;align-items:stretch}.g.split span{display:flex;align-items:center}
+.bible{left:160px;right:160px;bottom:80px;flex-direction:column;align-items:center;font-size:52px;text-align:center}.bible span{white-space:normal;max-width:100%}
+.logo span{width:240px;height:240px;padding:0;}
+.logo.top-right{right:60px;top:50px}.logo.top-left{left:60px;top:50px}.logo.bottom-right{right:60px;bottom:50px}.logo.bottom-left{left:60px;bottom:50px}
+.studio{left:0;top:0;width:1920px;height:1080px;display:block}.studio.off{transform:none}
+.g.studio span{position:absolute;padding:14px 30px}
+.g.studio .bg{inset:0;padding:0}.bg img,.bg video{width:100%;height:100%;object-fit:cover}
+.g.studio .pic{right:60px;top:50px;width:220px;height:220px;background:center/contain no-repeat}
+.g.studio .a{left:70px;bottom:130px;font-size:72px}.g.studio .t{left:70px;bottom:60px;font-size:40px}
+body.op label:has(input[type=file]){display:none}
+.g.underline span{background:rgba(10,8,25,.75)}.g.underline .a{background:#17133a;border-bottom:10px solid var(--a)}
+.g.slant span{clip-path:polygon(0 0,100% 0,calc(100% - 30px) 100%,0 100%);padding-right:60px}.g.slant span+span{margin-left:30px}
+.g.banner{left:0;right:0;bottom:0;align-items:stretch}.g.banner span{padding-left:90px;white-space:normal}
+.g.lowerthird.right,.g.minister.right{left:auto;right:90px;align-items:flex-end}
+.g.bubble span{border-radius:60px;padding:18px 48px}.g.bubble .a{margin:-8px 0 0 40px}
+.g.bible.full{inset:0;justify-content:center;gap:30px;padding:0 160px;background:#17133a;font-size:76px}.g.bible.full.off{transform:none}
+.g.bible.side{left:auto;right:60px;top:80px;bottom:80px;width:640px;justify-content:center;background:#17133a;font-size:46px}
+.g.bible.card{left:360px;right:360px;top:260px;bottom:auto;border:8px solid var(--a);background:#17133a;padding:40px}
+.g.scoreboard.bottom{top:auto;bottom:60px;left:50%;translate:-50% 0}
+.g.scoreboard.stacked{display:grid;grid-template-columns:auto auto}.g.scoreboard.stacked span:nth-child(1){order:1}.g.scoreboard.stacked span:nth-child(2){order:2}.g.scoreboard.stacked span:nth-child(4){order:3}.g.scoreboard.stacked span:nth-child(3){order:4}.g.scoreboard.stacked span:nth-child(n+5){order:5}
+.g.scoreboard.topright{left:auto;right:70px;font-size:40px}
+.g.countdown.corner{left:auto;right:70px;top:50px;font-size:36px}.g.countdown.corner .n{font-size:80px}
+.g.countdown.full{top:0;bottom:0;justify-content:center;background:#17133a}.g.countdown.full.off{transform:none}
+.g.fx-pulse .pic{animation:pulse 2s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.12)}}
+.g.fx-float .pic{animation:float 3s ease-in-out infinite}@keyframes float{50%{transform:translateY(-20px)}}
+.g.fx-spin .pic{animation:spin 8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.g.fx-flip .pic{animation:flip 6s ease-in-out infinite}@keyframes flip{0%,70%{transform:perspective(800px) rotateY(0)}100%{transform:perspective(800px) rotateY(360deg)}}
+.g.fx-glow .pic{animation:glow 2s ease-in-out infinite}@keyframes glow{50%{filter:drop-shadow(0 0 24px var(--a))}}
+.g.fx-bounce .pic{animation:bounce 1.6s ease-in-out infinite}@keyframes bounce{30%{transform:translateY(-30px)}50%{transform:translateY(0)}65%{transform:translateY(-12px)}80%{transform:translateY(0)}}
+.g .pic{background-color:transparent!important;background-position:center!important;background-size:contain!important;background-repeat:no-repeat!important;box-shadow:none!important}
+.g.in-slide:not(.off) span{animation:in-slide .7s ease-out backwards}@keyframes in-slide{from{translate:-900px 0;opacity:0}}
+.g.in-rise:not(.off) span{animation:in-rise .7s ease-out backwards}@keyframes in-rise{from{translate:0 120px;opacity:0}}
+.g.in-wipe:not(.off) span{animation:in-wipe .7s ease-out backwards}@keyframes in-wipe{from{clip-path:inset(0 100% 0 0)}}
+.g.in-zoom:not(.off) span{animation:in-zoom .7s ease-out backwards}@keyframes in-zoom{from{scale:.3;opacity:0}}
+.g.in-flip:not(.off) span{animation:in-flip .7s ease-out backwards}@keyframes in-flip{from{transform:perspective(900px) rotateX(90deg);opacity:0}}
+.g.in-blur:not(.off) span{animation:in-blur .7s ease-out backwards}@keyframes in-blur{from{filter:blur(30px);opacity:0}}
+.g:not(.off) span:nth-child(2){animation-delay:.25s!important}
+.g.newsdesk span{background:#fff;color:#17133a;border-left:24px solid var(--a);min-width:760px}.g.newsdesk .a{background:var(--a);color:#fff;min-width:0;text-transform:uppercase}
+.g.minimal span{background:none;padding:4px 0;text-shadow:0 3px 12px #000}.g.minimal .a{border-top:6px solid var(--a)}
+.g.frame{border:6px solid var(--a);padding:14px;background:rgba(10,8,25,.8);gap:4px}.g.frame span{background:none;padding:4px 24px}.g.frame .a{color:var(--a);filter:brightness(1.8)}
+.g.gradient span{background:linear-gradient(90deg,var(--a) 40%,transparent);min-width:950px}.g.gradient .a{background:linear-gradient(90deg,#17133a 50%,transparent)}
+.g.tab{flex-direction:column-reverse}.g.tab span{background:#17133a}.g.tab .a{background:var(--a);border-radius:18px 18px 0 0;margin-left:30px;padding:8px 28px}
+.g.beacon span{background:#17133a;border-radius:0 60px 60px 0}.g.beacon span:first-child::before{content:"";display:inline-block;width:28px;height:28px;border-radius:50%;background:var(--a);box-shadow:0 0 0 6px #fff;margin-right:28px}.g.beacon .a{background:var(--a)}
+.g.mix span{background:#fff;color:#17133a;border-left:24px solid var(--a);border-radius:0 60px 60px 0;min-width:760px}.g.mix span:first-child::before{content:"";display:inline-block;width:28px;height:28px;border-radius:50%;background:var(--a);margin-right:28px}.g.mix .a{background:var(--a);color:#fff;min-width:0}
+.g.broadcast{display:grid;grid-template-columns:180px minmax(820px,auto);grid-template-rows:auto auto}
+.g.broadcast::before{content:"";grid-row:1/3;align-self:stretch;background:var(--logo) center/80% no-repeat,var(--a)}
+.g.broadcast span{grid-column:2}.g.broadcast span:first-of-type{background:#fff;color:#17133a}.g.broadcast .a{background:#17133a;border-bottom:8px solid var(--a)}
+.g.goslide{inset:0}.g.goslide.off{transform:none}.g.goslide span{padding:0;background:none;width:1920px;height:1080px}.web iframe{width:100%;height:100%;border:0}
+body.out{background:transparent}
+</style></head><body>
+<div id="out" class="stage" hidden></div>
+<main id="app" hidden>
+ <h1>Hovelay</h1>
+ <form id="auth">
+  <p>Live stream graphics you control from your phone.</p>
+  <div class="grid"><input id="email" type="email" placeholder="Email" required><input id="pass" type="password" placeholder="Password" minlength="6" required></div>
+  <div class="row"><button class="go">Log in</button><button type="button" id="signup">Sign up</button><button type="button" id="forgot">Forgot password?</button></div>
+ </form>
+ <form id="newpass" hidden><p>Choose a new password (at least 6 characters).</p><div class="grid"><input id="np1" type="password" autocomplete="new-password" placeholder="New password" minlength="6" required><input id="np2" type="password" autocomplete="new-password" placeholder="Repeat new password" minlength="6" required></div><div class="row"><button class="go">Save password</button><button type="button" id="npcancel">Cancel</button></div></form>
+ <section id="dash" hidden>
+  <div class="row" id="new"></div><div class="row"><button id="all">Copy one link for all overlays</button></div><div class="row" id="list"></div>
+  <div id="editor" hidden>
+   <div id="preview"><div class="stage" id="pstage"></div></div>
+   <div class="row" id="outrow"><label style="flex:1">Output link<input id="outlink" readonly></label><a id="outopen" target="_blank" rel="noopener" style="color:var(--brand);align-self:end;padding:10px">Open output</a></div>
+   <div class="row" id="actions"></div><div class="grid" id="fields"></div>
+   <div class="row" id="owner"><button id="copy">Copy OBS link</button><button id="oplink">Copy operator link</button><button id="revoke">Reset operator link</button><button id="del">Delete overlay</button></div>
+  </div>
+  <button id="logout">Log out</button> <button id="change">Change password</button>
+ </section>
+ <p id="msg" role="status"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL='https://zcwgzkqxenwqjrzbqymd.supabase.co', SUPABASE_KEY='sb_publishable_JIixHNcP8xwMneaYgsnRlQ_XAkh2Am4';
+const $=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t;
+if(SUPABASE_URL.startsWith('PASTE')){$('app').hidden=false;$('auth').hidden=true;say('Add your Supabase URL and anon key at the top of the script in index.html.');throw 0}
+const startHash=location.hash;
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const TYPES={
+ scoreboard:{label:'Scoreboard',data:{home:'HOME',away:'AWAY',hs:0,as:0,period:'1st'},fields:['home','away','period'],start:0},
+ lowerthird:{label:'Lower third',data:{title:'Guest name',subtitle:'Role or topic'},fields:['title','subtitle']},
+ ticker:{label:'Ticker',data:{title:'NEWS',text:'Type your headline here'},fields:['title','text']},
+ countdown:{label:'Countdown',data:{title:'Starting soon',minutes:5},fields:['title','minutes'],start:1},
+ matchup:{label:'Matchup',data:{title:'Match of the day',home:'HOME',away:'AWAY'},fields:['title','home','away']},
+ sponsor:{label:'Sponsor',data:{title:'Sponsored by',subtitle:'Sponsor name'},fields:['title','subtitle']},
+ social:{label:'Social handle',data:{title:'Follow us',subtitle:'@hovelay'},fields:['title','subtitle']},
+ brb:{label:'Break screen',data:{title:'Be right back',subtitle:'The stream resumes shortly'},fields:['title','subtitle']},
+ player:{label:'Player card',data:{title:'10  Player name',subtitle:'Points 18, assists 7'},fields:['title','subtitle']},
+ topics:{label:'Talking points',data:{title:'Today',text:'First topic; Second topic; Third topic'},fields:['title','text']},
+ basketball:{label:'Basketball',data:{home:'HOME',away:'AWAY',hs:0,as:0,hf:0,af:0,period:'Q1'},fields:['home','away','period'],start:0,
+  counters:[['Home +1','hs',1],['Home +2','hs',2],['Home +3','hs',3],['Home −1','hs',-1],['Away +1','as',1],['Away +2','as',2],['Away +3','as',3],['Away −1','as',-1],['Home foul','hf',1],['Away foul','af',1],['Home foul −1','hf',-1],['Away foul −1','af',-1]]},
+ sets:{label:'Sets score',data:{home:'HOME',away:'AWAY',hs:0,as:0,hw:0,aw:0},fields:['home','away'],
+  counters:[['Home point','hs',1],['Away point','as',1],['Home point −1','hs',-1],['Away point −1','as',-1],['Home set','hw',1],['Away set','aw',1],['Home set −1','hw',-1],['Away set −1','aw',-1]]},
+ baseball:{label:'Baseball',data:{home:'HOME',away:'AWAY',hs:0,as:0,period:'Top 1',balls:0,strikes:0,outs:0},fields:['home','away','period'],
+  counters:[['Home +1','hs',1],['Away +1','as',1],['Home −1','hs',-1],['Away −1','as',-1],['Ball','balls',1],['Strike','strikes',1],['Out','outs',1],['Clear count','balls',-99],['Clear strikes','strikes',-99],['Clear outs','outs',-99]]},
+ minister:{label:'Minister and topic',data:{title:'Minister name',subtitle:'Topic of the message',layout:'classic'},fields:['title','subtitle']},
+ bible:{label:'Bible text',data:{title:'John 11:35',subtitle:'KJV',text:'Jesus wept.'},fields:['title','subtitle','text']},
+ logo:{label:'Logo',data:{image:'',corner:'top-right'},fields:[]},
+ studio:{label:'News studio',data:{title:'HOVELAY NEWS',subtitle:'Live from the studio',media:'',kind:'',image:''},fields:['title','subtitle']},
+ rundown:{label:'Service rundown',data:{cues:[],current:-1},fields:[]},
+ goslide:{label:'GoSlide',data:{link:'https://goslide.app/output?room=9084'},fields:['link']}
+};
+const NAMES={link:'GoSlide output link (from Settings, Output & Connections)',home:'Home team',away:'Away team',period:'Period',title:'Title',subtitle:'Subtitle',text:'Message',minutes:'Minutes',color:'Accent colour'};
+let skew=0,cur=null,queue=Promise.resolve();
+const token=new URLSearchParams(location.search).get('c');
+const now=()=>Date.now()+skew;
+const secs=d=>d.base+(d.since?(now()-d.since)/1000:0);
+function time(type,d){let s=Math.floor(secs(d));if(type==='countdown')s=Math.max(0,Math.ceil(d.minutes*60-secs(d)));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function draw(stage,type,d){
+ if(type==='rundown'){const q=d.cues[d.current];if(!q){stage.replaceChildren();return}type=q.type;d={...d,...q}}
+ const parts={scoreboard:[['a',d.home],['n',d.hs],['n',d.as],['a',d.away],['t',time(type,d)],['',d.period]],
+  matchup:[['',d.title],['a',d.home],['',' VS '],['a',d.away]],sponsor:[['',d.title],['a',d.subtitle]],
+  social:[['a',d.title],['',d.subtitle]],brb:[['',d.title],['a',d.subtitle]],player:[['a',d.title],['',d.subtitle]],
+  topics:[['a',d.title],['',String(d.text).split(';').map(x=>x.trim()).join('\n')]],
+  basketball:[['a',d.home],['n',d.hs],['n',d.as],['a',d.away],['t',time(type,d)],['',d.period],['','Fouls '+d.hf+' : '+d.af]],
+  sets:[['a',d.home],['',d.hw],['n',d.hs],['n',d.as],['',d.aw],['a',d.away]],
+  baseball:[['a',d.home],['n',d.hs],['n',d.as],['a',d.away],['',d.period],['',d.balls+'-'+d.strikes],['',d.outs+' out']],
+  minister:[['',d.title],['a',d.subtitle]],bible:[['',d.text],['a',d.title+' ('+d.subtitle+')']],logo:[['pic','']],
+  studio:[['bg',''],['pic',''],['a',d.title],['t',d.subtitle]],
+  goslide:[['web','']],
+  lowerthird:[['',d.title],['a',d.subtitle]],ticker:[['a',d.title],['m',d.text]],countdown:[['a',d.title],['n',time(type,d)]]}[type];
+ let g=stage.firstChild;
+ const key=type+(d.cues?d.current:'')+'-'+(d.take||0);if(!g||g.dataset.type!==key){g=document.createElement('div');g.dataset.type=key;parts.forEach(()=>g.append(document.createElement('span')));stage.replaceChildren(g)}
+ g.className='g '+type+' '+(d.look||'solid')+' '+(d.layout||'classic')+' fx-'+(d.effect||'none')+' in-'+(d.enter||'none')+' '+(d.corner||'')+(d.visible?'':' off');g.style.setProperty('--a',d.color);g.style.setProperty('--dur',({'very slow':'60s',slow:'36s',fast:'12s'})[d.speed]||'22s');g.style.setProperty('--logo',d.image?'url("'+d.image+'")':'none');
+ parts.forEach(([c,v],i)=>{const e=g.children[i];e.className=c;if(e.textContent!==String(v))e.textContent=v;if(c==='web'){const src=String(d.link||'').trim().startsWith('https://goslide.app/')?d.link.trim():'';if(e.dataset.src!==src){e.dataset.src=src;e.replaceChildren();if(src){const fr=document.createElement('iframe');fr.src=src;fr.allow='autoplay';e.append(fr)}}}
+  if(c==='pic')e.style.backgroundImage=d.image?'url("'+d.image+'")':'';
+  if(c==='bg'&&e.dataset.src!==(d.media||'')){e.dataset.src=d.media||'';e.replaceChildren();if(d.media){const m=document.createElement(d.kind==='video'?'video':'img');if(d.kind==='video')m.muted=m.autoplay=m.loop=m.playsInline=true;m.src=d.media;e.append(m)}}});
+}
+const fit=(el,w)=>el.style.transform=`scale(${w/1920})`;
+
+const oid=new URLSearchParams(location.search).get('o');
+if(oid){ // output page for OBS
+ document.body.className='out';const out=$('out');out.hidden=false;let row;
+ const resize=()=>fit(out,innerWidth);addEventListener('resize',resize);resize();
+ const layers=oid.split(',').map(id=>{const el=document.createElement('div');el.className='stage';out.append(el);return{id,el,row:null}});
+ layers.forEach(async function poll(l){const{data}=await db.rpc('get_overlay',{oid:l.id});
+  if(data){l.row=data;skew=data.now-Date.now();l.el.style.zIndex=['studio','goslide'].includes(data.type)?0:1}else if(data===null){l.row=null;l.el.replaceChildren()}
+  setTimeout(()=>poll(l),1000)});
+ setInterval(()=>layers.forEach(l=>l.row&&draw(l.el,l.row.type,l.row.data)),200);
+}else start();
+
+function button(text,fn,parent,cls){const b=document.createElement('button');b.textContent=text;b.onclick=fn;if(cls)b.className=cls;parent.append(b)}
+function render(){if(!cur)return;fit($('pstage'),$('preview').clientWidth);draw($('pstage'),cur.type,cur.data)}
+function save(){render();const id=cur.id,data={...cur.data};queue=queue.then(async()=>{const r=token?await db.rpc('control_save',{token,new_data:data}):await db.from('overlays').update({data}).eq('id',id);
+ const error=r.error||(token&&!r.data?{message:'this operator link no longer works'}:null);say(error?'Not saved: '+error.message:'')})}
+function open(o){
+ cur=o;$('editor').hidden=false;const d=o.data,t=TYPES[o.type],A=$('actions'),F=$('fields');A.replaceChildren();F.replaceChildren();
+ button('Show / hide',()=>{d.visible=!d.visible;save()},A,'go');
+ if(o.type==='scoreboard')[['Home +1','hs',1],['Home −1','hs',-1],['Away +1','as',1],['Away −1','as',-1]].forEach(([l,k,n])=>button(l,()=>{d[k]=Math.max(0,d[k]+n);save()},A));
+ (t.counters||[]).forEach(([l,k,n])=>button(l,()=>{d[k]=Math.max(0,d[k]+n);save()},A));
+ if('start'in t){
+  button('Start / pause clock',()=>{d.base=secs(d);d.since=d.since?null:now();save()},A);
+  button('Reset clock',()=>{d.base=0;d.since=null;save()},A);
+ }
+ [...t.fields,'color'].forEach(k=>{const l=document.createElement('label'),i=document.createElement('input');l.textContent=NAMES[k];i.type=k==='color'?'color':k==='minutes'?'number':'text';i.value=d[k];i.oninput=()=>{d[k]=k==='minutes'?Math.max(0,+i.value):i.value;save()};l.append(i);F.append(l)});
+ const sl=document.createElement('label'),sel=document.createElement('select');sl.textContent='Style';
+ ['solid','glass','outline','rounded'].forEach(v=>sel.add(new Option(v[0].toUpperCase()+v.slice(1),v)));
+ sel.value=d.look||'solid';sel.onchange=()=>{d.look=sel.value;save()};sl.append(sel);F.append(sl);
+ const pick=(key,label,list,def)=>{const l=document.createElement('label'),m=document.createElement('select');l.textContent=label;list.forEach(v=>m.add(new Option(v,v)));m.value=d[key]||def;m.onchange=()=>{d[key]=m.value;if(key==='layout'&&(m.value==='mix'||m.value==='broadcast')){d.enter=m.value==='mix'?'wipe':'slide';setTimeout(()=>open(o))}save()};l.append(m);F.append(l)};
+ if(['lowerthird','minister','rundown'].includes(o.type))pick('layout','Template',['classic','stripe','centred','split','underline','slant','banner','right','bubble','newsdesk','minimal','frame','gradient','tab','beacon','mix','broadcast'],'classic');
+ if(['lowerthird','minister','rundown'].includes(o.type))button('Go slide',()=>{d.enter='slide';d.visible=true;d.take=(d.take||0)+1;save();open(o)},A,'go');
+ if(o.type==='ticker')pick('speed','Speed',['very slow','slow','normal','fast'],'normal');
+ const more={bible:['classic','full','side','card'],scoreboard:['classic','bottom','stacked','topright'],countdown:['classic','corner','full']}[o.type];
+ if(more)pick('layout','Template',more,'classic');
+ if(['lowerthird','minister','rundown'].includes(o.type)){pick('enter','Entrance effect',['none','slide','rise','wipe','zoom','flip','blur'],'none');button('Replay effect',()=>{d.visible=false;save();setTimeout(()=>{d.visible=true;save()},1500)},A)}
+ if(o.type==='logo'||o.type==='studio')pick('effect','Logo effect',['none','pulse','float','spin','flip','glow','bounce'],'none');
+ if(['logo','studio','lowerthird','minister','rundown'].includes(o.type)){
+  if(o.type==='logo')pick('corner','Position',['top-right','top-left','bottom-right','bottom-left'],'top-right');
+  const l=document.createElement('label'),f=document.createElement('input');l.textContent='Logo image';f.type='file';f.accept='image/*';
+  f.onchange=async()=>{try{const b=await createImageBitmap(f.files[0]),k=Math.min(1,400/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);d.image=c.toDataURL('image/png');save()}catch{say('That file could not be read. Choose a PNG or JPG.')}};
+  l.append(f);F.append(l);
+ }
+ if(o.type==='studio'){
+  const l=document.createElement('label'),f=document.createElement('input');l.textContent='Background video or image (up to 50 MB)';f.type='file';f.accept='image/png,image/jpeg,image/webp,video/mp4,video/webm';
+  f.onchange=async()=>{const file=f.files[0];if(!file)return;if(file.size>50*1024*1024)return say('That file is over 50 MB.');say('Uploading…');
+   const{data:u}=await db.auth.getUser(),path=u.user.id+'/'+Date.now()+'.'+file.name.split('.').pop(),bucket=db.storage.from('media');
+   const{error}=await bucket.upload(path,file);if(error)return say('Upload failed: '+error.message);
+   d.media=bucket.getPublicUrl(path).data.publicUrl;d.kind=file.type.startsWith('video')?'video':'image';save();say('Background added.')};
+  l.append(f);F.append(l);
+ }
+ if(o.type==='goslide')button('Open GoSlide controller',()=>window.open('https://goslide.app/app','_blank','noopener'),A);
+ if(o.type==='goslide'){const fr=document.createElement('iframe');fr.src='https://goslide.app/app';fr.title='GoSlide controller';fr.allow='clipboard-read; clipboard-write; fullscreen';fr.style.cssText='grid-column:1/-1;width:100%;height:640px;border:1px solid var(--line);border-radius:10px';F.append(fr)}
+ if(o.type==='bible')bibleBrowser(o,A,F);
+ if(o.type==='rundown')cueEditor(o,F);
+ if(o.type==='bible')button('Fetch KJV text for reference',async()=>{
+  try{const r=await fetch('https://bible-api.com/'+encodeURIComponent(d.title)+'?translation=kjv'),j=await r.json();if(!j.text)throw 0;
+   d.title=j.reference;d.text=j.text.replace(/\s+/g,' ').trim();d.subtitle='KJV';save();open(o);say('Verse loaded.')}
+  catch{say('Could not fetch that reference. Check it, or paste the text yourself.')}},A);
+ const link=location.origin+location.pathname+'?o='+o.id;$('outlink').value=link;$('outopen').href=link;$('outlink').onfocus=e=>e.target.select();$('outrow').hidden=!!token;
+ render();
+}
+function cueEditor(o,F){
+ const d=o.data,kinds={'Minister and topic':'minister','Bible text':'bible','Notice':'lowerthird'};
+ const el=(tag,label)=>{const l=document.createElement('label'),i=document.createElement(tag);l.textContent=label;l.append(i);F.append(l);return i};
+ const k=el('select','New item');Object.keys(kinds).forEach(n=>k.add(new Option(n,kinds[n])));
+ const t=el('input','Name, reference or heading'),u=el('input','Topic, version or detail'),x=el('input','Verse text (leave empty to fetch KJV)');
+ const add=document.createElement('button');add.textContent='Add to rundown';add.className='go';F.append(add);
+ add.onclick=async()=>{const q={type:k.value,title:t.value.trim(),subtitle:u.value.trim(),text:x.value.trim()};
+  if(!q.title)return say('Enter a name, reference or heading first.');
+  if(q.type==='bible'&&!q.text){try{const j=await(await fetch('https://bible-api.com/'+encodeURIComponent(q.title)+'?translation=kjv')).json();if(!j.text)throw 0;q.title=j.reference;q.text=j.text.replace(/\s+/g,' ').trim();q.subtitle='KJV'}catch{return say('Could not fetch that verse. Paste the text instead.')}}
+  d.cues.push(q);save();open(o)};
+ d.cues.forEach((q,n)=>{const row=document.createElement('div');row.className='row';row.style.gridColumn='1/-1';
+  const name=document.createElement('strong');name.style.flex='1';name.textContent=(n+1)+'. '+q.title+(n===d.current?' (selected)':'');row.append(name);
+  button('Show',()=>{d.current=n;d.visible=true;save();open(o)},row,'go');
+  if(n)button('Move up',()=>{const sel=d.cues[d.current];[d.cues[n-1],d.cues[n]]=[d.cues[n],d.cues[n-1]];d.current=d.cues.indexOf(sel);save();open(o)},row);
+  button('Remove',()=>{const sel=d.cues[d.current];d.cues.splice(n,1);d.current=d.cues.indexOf(sel);save();open(o)},row);
+  F.append(row)});
+}
+const BOOKS='Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation'.split(',');
+const ONE={Obadiah:21,Philemon:25,'2 John':13,'3 John':14,Jude:25};
+const kjv={book:'John',ch:3,verses:[],at:-1};
+function bibleBrowser(o,A,F){
+ const d=o.data,show=n=>{const v=kjv.verses[n];if(!v)return;kjv.at=n;d.title=v.book_name+' '+v.chapter+':'+v.verse;d.text=v.text.replace(/\s+/g,' ').trim();d.subtitle='KJV';d.visible=true;save();open(o)};
+ button('Previous verse',()=>show(kjv.at-1),A);button('Next verse',()=>show(kjv.at+1),A,'go');
+ const el=(tag,label)=>{const l=document.createElement('label'),i=document.createElement(tag);l.textContent=label;l.append(i);F.append(l);return i};
+ const b=el('select','Book'),c=el('input','Chapter');BOOKS.forEach(n=>b.add(new Option(n,n)));b.value=kjv.book;c.type='number';c.min=1;c.value=kjv.ch;
+ button('Open chapter',async()=>{kjv.book=b.value;kjv.ch=ONE[b.value]?1:Math.max(1,+c.value||1);say('Loading…');
+  try{const ref=kjv.book+' '+kjv.ch+(ONE[kjv.book]?':1-'+ONE[kjv.book]:'');const j=await(await fetch('https://bible-api.com/'+encodeURIComponent(ref)+'?translation=kjv')).json();if(!j.verses?.length)throw 0;kjv.verses=j.verses;kjv.at=-1;say('');open(o)}
+  catch{say('Could not open that chapter. Check the number and your internet.')}},F);
+ kjv.verses.forEach((v,n)=>{button(v.chapter+':'+v.verse+'  '+v.text.replace(/\s+/g,' ').trim(),()=>show(n),F,n===kjv.at?'go':'');F.lastChild.style.cssText='grid-column:1/-1;text-align:left'});
+}
+async function load(){
+ const{data,error}=await db.from('overlays').select().order('created_at');if(error)return say(error.message);
+ $('list').replaceChildren();data.forEach(o=>button(o.name,()=>open(o),$('list')));
+}
+async function start(){
+ $('app').hidden=false;
+ const r=await db.rpc('server_now');if(r.data)skew=r.data-Date.now();
+ if(token){
+  $('all').hidden=true;for(const i of['newpass','auth','new','list','logout','owner'])$(i).hidden=true;document.body.classList.add('op');
+  const{data}=await db.rpc('control_get',{token});if(!data)return say('This operator link does not work. Ask for a new one.');
+  $('dash').hidden=false;open(data);addEventListener('resize',render);setInterval(render,250);return;
+ }
+ let recovering=startHash.includes('type=recovery'),session=null;
+ const screens=()=>{const np=recovering&&!!session;$('auth').hidden=!!session;$('newpass').hidden=!np;$('dash').hidden=!session||np};
+ const here=location.origin+location.pathname;
+ if(startHash.includes('error_description'))say(new URLSearchParams(startHash.slice(1)).get('error_description')+'. Request a new email.');
+ db.auth.onAuthStateChange((ev,s)=>{session=s;if(ev==='PASSWORD_RECOVERY')recovering=true;screens();if(s)setTimeout(load);else cur=null,$('editor').hidden=true});
+ const creds=()=>({email:$('email').value,password:$('pass').value});
+ $('auth').onsubmit=async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword(creds());say(error?error.message:'')};
+ $('signup').onclick=async()=>{if(!$('auth').reportValidity())return;const{error}=await db.auth.signUp({...creds(),options:{emailRedirectTo:here}});say(error?error.message:'Account created. Check your email if asked to confirm it.')};
+ $('forgot').onclick=async()=>{if(!$('email').reportValidity())return;const{error}=await db.auth.resetPasswordForEmail($('email').value,{redirectTo:here});say(error?error.message:'If that email has an account, a reset link is on its way. Check spam too.')};
+ $('change').onclick=()=>{recovering=true;screens()};
+ $('npcancel').onclick=()=>{recovering=false;$('newpass').reset();screens()};
+ $('newpass').onsubmit=async e=>{e.preventDefault();if($('np1').value!==$('np2').value)return say('The two passwords do not match.');
+  const{error}=await db.auth.updateUser({password:$('np1').value});if(error)return say(error.message);recovering=false;$('newpass').reset();history.replaceState(null,'',here);screens();say('Password changed.')};
+ $('logout').onclick=()=>db.auth.signOut();
+ for(const[type,t]of Object.entries(TYPES))button('New '+t.label.toLowerCase(),async()=>{
+  const data={...structuredClone(t.data),color:'#4b2ee8',visible:true,base:0,since:null};
+  const res=await db.from('overlays').insert({type,name:t.label+' '+($('list').children.length+1),data}).select().single();
+  if(res.error)return say(res.error.message);await load();open(res.data)},$('new'),'go');
+ $('copy').onclick=async()=>{const u=location.origin+location.pathname+'?o='+cur.id;try{await navigator.clipboard.writeText(u);say('OBS link copied.')}catch{say(u)}};
+ $('oplink').onclick=async()=>{const u=location.origin+location.pathname+'?c='+cur.control_token;try{await navigator.clipboard.writeText(u);say('Operator link copied.')}catch{say(u)}};
+ $('revoke').onclick=async()=>{const t=crypto.randomUUID(),o=cur;const{error}=await db.from('overlays').update({control_token:t}).eq('id',o.id);if(!error)o.control_token=t;say(error?error.message:'Old operator link turned off. Copy the new one.')};
+ $('all').onclick=async()=>{const{data,error}=await db.from('overlays').select('id').order('created_at');if(error||!data.length)return say(error?error.message:'Create an overlay first.');
+  const u=location.origin+location.pathname+'?o='+data.map(o=>o.id).join(',');try{await navigator.clipboard.writeText(u);say('Link for all overlays copied.')}catch{say(u)}};
+ let armed;$('del').onclick=async()=>{if(armed!==cur.id){armed=cur.id;return say('Tap Delete again to confirm.')}await db.from('overlays').delete().eq('id',cur.id);cur=null;$('editor').hidden=true;say('Overlay deleted.');load()};
+ addEventListener('resize',render);setInterval(render,250);
+}
+</script></body></html>
